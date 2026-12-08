@@ -191,13 +191,13 @@ class InputMethodService : InputMethodService(), Keyboard.EventListener {
             previous.layoutWijesekara != current.layoutWijesekara ||
             previous.layoutSinglish != current.layoutSinglish ||
             previous.emojiKey != current.emojiKey ||
-            previous.clipboardKey != current.clipboardKey ||
-            previous.longPressKeys != current.longPressKeys
+            previous.clipboardKey != current.clipboardKey
 
         val viewChanged = layoutChanged ||
             previous.englishSuggestions != current.englishSuggestions ||
             previous.darkTheme != current.darkTheme ||
             previous.keyBorders != current.keyBorders ||
+            previous.longPressKeys != current.longPressKeys ||
             previous.longPressKeysLabels != current.longPressKeysLabels ||
             previous.heightPercentage != current.heightPercentage ||
             previous.textSize != current.textSize ||

@@ -41,6 +41,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.IntDef
 import sithakuru.sinhala.keyboard.data.Action
 import sithakuru.sinhala.keyboard.datatype.KeyData
+import sithakuru.sinhala.keyboard.datatype.KeyInputData
 
 @SuppressLint("ViewConstructor")
 class Keyboard(
@@ -369,11 +370,6 @@ class Keyboard(
                 if (keyData.inputData.value == Action.ACTION && (currentActionButtonIcon ?: -1) > 0)
                     keyData.inputData.iconRes = currentActionButtonIcon
 
-                val isActionPopup = keyData.popupInputData?.value?.let { it < 0 } == true
-                if (!longPressKeys && !isActionPopup) {
-                    keyData.popupInputData = null
-                }
-
                 newRow.add(
                     Key(
                         index = keyIndex,
@@ -422,7 +418,7 @@ class Keyboard(
                         )
                     }
                     if (longPressKeysLabels) {
-                        key.data.popupInputData?.label?.let {
+                        key.data.effectivePopup()?.label?.let {
                             drawText(it, key.textSuperScriptCenterX(), key.textSuperScriptCenterY(), paintKeyTextSuperScript)
                         }
                     }
@@ -465,7 +461,7 @@ class Keyboard(
             return
         }
         val label = if (isKeyLongPressed(rowIndex, keyIndex)) {
-            key.data.popupInputData?.label ?: key.data.inputData.label
+            key.data.effectivePopup()?.label ?: key.data.inputData.label
         } else {
             key.data.inputData.label
         }
@@ -645,7 +641,7 @@ class Keyboard(
             rowIndex,
             keyIndex,
             board[rowIndex]?.getOrNull(keyIndex)?.data?.inputData?.value,
-            board[rowIndex]?.getOrNull(keyIndex)?.data?.popupInputData?.value,
+            board[rowIndex]?.getOrNull(keyIndex)?.data?.effectivePopup()?.value,
         )
     }
 
@@ -677,6 +673,11 @@ class Keyboard(
         var keyIndex: Int,
         var keyDownTime: Long
     )
+
+    private fun KeyData.effectivePopup(): KeyInputData? {
+        val popup = popupInputData ?: return null
+        return if (longPressKeys || popup.value < 0) popup else null
+    }
 
     private fun Key.borderRect(): RectF = RectF(this.rect).apply { this.inset(borderPadding, borderPadding) }
     private fun Key.textCenterX(): Float = this.borderRect().centerX()
