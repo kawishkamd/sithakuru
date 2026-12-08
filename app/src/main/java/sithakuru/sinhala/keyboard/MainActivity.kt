@@ -141,7 +141,12 @@ class MainActivity : Activity() {
         binding.switchBorder.isChecked = prefs.keyBorders
         binding.switchEmoji.isChecked = prefs.emojiKey
         binding.switchClipboard.isChecked = prefs.clipboardKey
+        fun updateLongPressHintsControl(enabled: Boolean) {
+            binding.longPressKeysLabels.isEnabled = enabled
+            binding.longPressKeysLabels.alpha = if (enabled) 1f else 0.45f
+        }
         binding.longPressKeysLabels.isChecked = prefs.longPressKeysLabels
+        updateLongPressHintsControl(prefs.longPressKeys)
         binding.longPressKeys.isChecked = prefs.longPressKeys
         binding.swipeToErase.isChecked = prefs.swipeToErase
         binding.swipeToMoveCursor.isChecked = prefs.swipeToMoveCursor
@@ -443,6 +448,7 @@ class MainActivity : Activity() {
 
         binding.longPressKeys.setOnCheckedChangeListener { _, isChecked ->
             prefs.longPressKeys = isChecked
+            updateLongPressHintsControl(isChecked)
             notifySettingsChanged()
         }
         binding.swipeToErase.setOnCheckedChangeListener { _, isChecked ->

@@ -311,7 +311,7 @@ class Prefs(private val context: Context) {
         const val DEFAULT_LONG_PRESS_KEYS_LABELS = true
         const val DEFAULT_HEIGHT_PERCENTAGE = 100
         const val DEFAULT_TEXT_SIZE = 20
-        const val DEFAULT_LONG_PRESS_KEYS = false
+        const val DEFAULT_LONG_PRESS_KEYS = true
         const val DEFAULT_SWIPE_TO_ERASE = true
         const val DEFAULT_SWIPE_TO_MOVE_CURSOR = true
         const val DEFAULT_HAPTIC_FEEDBACK = false
