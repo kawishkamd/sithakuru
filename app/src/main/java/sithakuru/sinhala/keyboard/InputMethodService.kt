@@ -66,9 +66,7 @@ class InputMethodService : InputMethodService(), Keyboard.EventListener {
 
     private val swipeErasedContent: MutableList<String> = mutableListOf()
 
-    @DrawableRes
-    private var currentActionKeyIconRes: Int = R.drawable.ic_keyboard_return
-    private var currentActionKeyAction: Int = ActionKeyAction.NEWLINE
+    private var currentEnterKey: EnterKeyBehavior.Resolved = EnterKeyBehavior.DEFAULT
 
     private lateinit var keyboardLayoutEnglish: English
     private lateinit var keyboardLayoutSinglish: Singlish
@@ -139,7 +137,6 @@ class InputMethodService : InputMethodService(), Keyboard.EventListener {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
-        currentActionKeyIconRes = R.drawable.ic_keyboard_return
         clipboardHistoryManager = ClipboardHistoryManager(
             saveCallback = { serialized ->
                 prefs.clipboardHistory = serialized
@@ -353,40 +350,13 @@ class InputMethodService : InputMethodService(), Keyboard.EventListener {
         lastSpaceTime = 0L
         resetInputMarkers()
         initKeyboardLayouts()
-        attribute?.let { editorInfo ->
-            val action: Int = editorInfo.imeOptions and EditorInfo.IME_MASK_ACTION
-            val isSingleLine: Boolean = editorInfo.inputType and EditorInfo.TYPE_TEXT_FLAG_MULTI_LINE == 0
-
-            currentActionKeyAction = if (isSingleLine) when (action) {
-                EditorInfo.IME_ACTION_GO,
-                EditorInfo.IME_ACTION_SEARCH,
-                EditorInfo.IME_ACTION_NEXT,
-                EditorInfo.IME_ACTION_PREVIOUS -> ActionKeyAction.ORIGINAL
-
-                EditorInfo.IME_ACTION_SEND,
-                EditorInfo.IME_ACTION_DONE -> ActionKeyAction.ENTER
-
-                else -> ActionKeyAction.NEWLINE
-            } else ActionKeyAction.NEWLINE
-
-            currentActionKeyIconRes = if (isSingleLine) when (action) {
-                EditorInfo.IME_ACTION_GO,
-                EditorInfo.IME_ACTION_NEXT -> R.drawable.ic_keyboard_arrow_right
-
-                EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_search
-
-                EditorInfo.IME_ACTION_SEND -> R.drawable.ic_send
-
-                EditorInfo.IME_ACTION_DONE -> R.drawable.ic_check
-
-                EditorInfo.IME_ACTION_PREVIOUS -> R.drawable.ic_keyboard_arrow_left
-
-                else -> R.drawable.ic_keyboard_return
-            } else R.drawable.ic_keyboard_return
-        } ?: run {
-            currentActionKeyAction = ActionKeyAction.NEWLINE
-            currentActionKeyIconRes = R.drawable.ic_keyboard_return
-        }
+        currentEnterKey = attribute?.let { editorInfo ->
+            EnterKeyBehavior.resolve(
+                inputType = editorInfo.inputType,
+                imeOptions = editorInfo.imeOptions,
+                actionId = editorInfo.actionId
+            )
+        } ?: EnterKeyBehavior.DEFAULT
         if (isLayoutEnabled(prefs.currentLayout)) {
             setCurrentLayout(prefs.currentLayout)
         } else {
@@ -573,7 +543,7 @@ class InputMethodService : InputMethodService(), Keyboard.EventListener {
         if (isHardwareKeyboardAvailable()) {
             hardwareInputViewBinding?.layoutIndicator?.text = currentKeyboardLayout.indicator
         } else {
-            keyboardView.setActionKeyIcon(currentActionKeyIconRes)
+            keyboardView.setActionKeyIcon(enterKeyIconRes(currentEnterKey.icon))
             keyboardView.setRows(
                 if (symbols) {
                     if (shift) keyboardLayoutSymbols.upper else keyboardLayoutSymbols.lower
@@ -1072,20 +1042,34 @@ class InputMethodService : InputMethodService(), Keyboard.EventListener {
         }
     }
 
+    @DrawableRes
+    private fun enterKeyIconRes(icon: EnterKeyBehavior.Icon): Int = when (icon) {
+        EnterKeyBehavior.Icon.GO,
+        EnterKeyBehavior.Icon.NEXT -> R.drawable.ic_keyboard_arrow_right
+        EnterKeyBehavior.Icon.SEARCH -> R.drawable.ic_search
+        EnterKeyBehavior.Icon.SEND -> R.drawable.ic_send
+        EnterKeyBehavior.Icon.DONE -> R.drawable.ic_check
+        EnterKeyBehavior.Icon.PREVIOUS -> R.drawable.ic_keyboard_arrow_left
+        EnterKeyBehavior.Icon.RETURN -> R.drawable.ic_keyboard_return
+    }
+
     private fun actionClick() {
         val ic = currentInputConnection ?: return
-        when (currentActionKeyAction) {
-            ActionKeyAction.ENTER -> ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-
-            ActionKeyAction.NEWLINE -> {
-                clearLastTypedInfo()
-                lastSpaceTime = 0L
+        clearLastTypedInfo()
+        lastSpaceTime = 0L
+        when (val action = currentEnterKey.action) {
+            is EnterKeyBehavior.Action.EditorAction -> {
+                suggestionStrip?.clearSuggestions()
+                ic.performEditorAction(action.actionId)
+            }
+            EnterKeyBehavior.Action.Newline -> {
                 commitText("\n")
                 updateAutoCapitalize()
+                updateSuggestions()
             }
-
-            ActionKeyAction.ORIGINAL -> currentInputEditorInfo?.let {
-                ic.performEditorAction(it.imeOptions and EditorInfo.IME_MASK_ACTION)
+            EnterKeyBehavior.Action.SendKeyEvent -> {
+                suggestionStrip?.clearSuggestions()
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
             }
         }
     }
@@ -1437,14 +1421,5 @@ class InputMethodService : InputMethodService(), Keyboard.EventListener {
         private const val TAG = "SithakuruIME"
         private const val POSITION_FLAG_LENGTH: Int = 5
         private const val DOUBLE_PRESS_TIME_RANGE: Long = 500
-    }
-
-    @Retention(AnnotationRetention.SOURCE)
-    private annotation class ActionKeyAction {
-        companion object {
-            const val ENTER: Int = 1
-            const val NEWLINE: Int = 2
-            const val ORIGINAL: Int = 3
-        }
     }
 }
