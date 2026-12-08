@@ -172,4 +172,46 @@ class KeyboardLayoutTest {
             )
         }
     }
+
+    @Test
+    fun testEnglishAndSinglishLetterKeysMatchSymbolsLowerOneToOne() {
+        val symbols = Symbols()
+        val layouts = listOf(
+            "English" to English(),
+            "Singlish" to Singlish()
+        )
+
+        for ((name, layout) in layouts) {
+            for ((layerName, rows) in listOf("lower" to layout.lower, "upper" to layout.upper)) {
+                assertTrue(
+                    "$name $layerName row 1 (numbers) should have no popups",
+                    rows[1]!!.all { it.popupInputData == null }
+                )
+
+                for (rowIndex in 2..4) {
+                    val letterRow = rows[rowIndex]!!
+                    val symbolRow = symbols.lower[rowIndex]!!
+                    assertEquals("$name $layerName row $rowIndex size", symbolRow.size, letterRow.size)
+
+                    for (i in letterRow.indices) {
+                        val key = letterRow[i]
+                        val symbolKey = symbolRow[i]
+                        if (key.inputData.value < 0) {
+                            assertNull("$name $layerName row $rowIndex action key should have no popup", key.popupInputData)
+                        } else {
+                            val popup = key.popupInputData
+                            assertNotNull("$name $layerName key '${key.inputData.label}' should have a symbol popup", popup)
+                            assertEquals(symbolKey.inputData.value, popup!!.value)
+                            assertEquals(symbolKey.inputData.label, popup.label)
+                            assertEquals(popup.value.text, popup.label)
+                            assertTrue(
+                                "Popup '${popup.label}' must be a non-letter for Singlish boundary handling",
+                                !SinglishComposer.isLetter(popup.value.toChar())
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
